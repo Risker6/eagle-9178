@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>照片消消乐</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(circle at 83% 15%,#ffda82 0 5vmin,#ffe8aa 5.1vmin 7vmin,transparent 7.1vmin),linear-gradient(#a4e6fa,#fff2cf 65%);color:#103f51;font:16px system-ui,"Microsoft YaHei",sans-serif}
+svg.sea{position:fixed;bottom:0;width:100%;height:44vh;z-index:-1}
+main{width:min(95vw,64rem);display:grid;grid-template-columns:1fr min(67vw,71svh,640px);align-items:center;gap:5%;padding:24px 0}
+aside{text-align:center}h1{font-size:clamp(27px,3.4vw,48px);letter-spacing:-.05em;margin:10px 0 26px;text-shadow:0 3px white}h1 span{color:#dc512f}
+small{font-size:12px;letter-spacing:.24em;font-weight:900}
+.stats{display:flex;justify-content:space-evenly;background:#fffdf1;border:2px solid white;border-radius:21px;padding:14px 0;box-shadow:0 5px #16435422;font-size:14px;font-weight:700}
+.stats div{width:50%}.stats div+div{border-left:2px solid #f2dfc6}b{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+button{cursor:pointer;border:0;border-radius:16px;background:#fffdf1;color:inherit;font:inherit;font-weight:800;padding:11px 18px;box-shadow:0 4px #12394944}button:active{transform:translateY(2px)}#hint{background:#ffce62}
+nav{display:flex;justify-content:center;gap:10px;margin:24px 0}p{font-size:14px;font-weight:700;margin:0;line-height:1.6}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;background:#10475b;border:6px solid #fffdf1;box-shadow:0 8px #17687e,0 18px 35px #073b4b44;border-radius:5%;padding:1.3%;gap:.7%;touch-action:none;user-select:none;overflow:hidden}
+.tile{position:relative;cursor:pointer;border-radius:20%;background:var(--c);box-shadow:inset 0 -3px #0002;transition:transform .13s}
+.tile:after{content:"";position:absolute;inset:6% 6% 9%;border-radius:16%;background:var(--pic) center/cover}
+.tile.sel{outline:3px solid white;transform:scale(1.09);z-index:2}.tip{animation:pulse .55s infinite alternate}@keyframes pulse{to{transform:scale(.82);box-shadow:0 0 0 6px #fff18d}}
+@media(max-width:790px),(max-aspect-ratio:1/1){main{display:flex;flex-direction:column;width:min(96vw,620px,calc(100svh - 195px));min-width:min(95vw,330px);gap:15px;padding:12px 0}aside{width:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px}small{display:none}h1{margin:0;font-size:clamp(24px,7vw,36px)}.stats{padding:5px 0;font-size:12px}b{font-size:21px}nav{margin:0;grid-column:1/-1}button{padding:7px 20px;font-size:14px}p{grid-column:1/-1;font-size:13px}#board{width:100%;border-width:4px}}
+</style>
+<svg class="sea" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#fffdf1" d="M0 55Q210 -20 470 60T970 55T1440 50V400H0Z"/><path fill="#66d5d8" d="M0 67Q210 -8 470 72T970 67T1440 62V400H0Z"/><path fill="#37b8c7" d="M0 180Q180 250 490 170T980 190T1440 150V400H0Z"/><path fill="#1897af" d="M0 280Q230 210 560 300T1100 300T1440 280V400H0Z"/></svg>
+<main><aside><small>PHOTO MATCH</small><h1>照片<span>消消乐</span></h1>
+<section class="stats"><div>得分<b id="score">0</b></div><div>最高分<b id="best">0</b></div></section>
+<nav><button id="hint">提示</button><button id="restart">重新开始</button></nav>
+<p id="msg" role="status">滑动或点选相邻照片，横竖连成三张即可消除</p></aside>
+<div id="board" aria-label="照片棋盘"></div></main>
+<script src="./match.js"></script></html>
