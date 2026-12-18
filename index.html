@@ -18,6 +18,14 @@ nav{display:flex;justify-content:center;gap:10px;margin:24px 0}p{font-size:14px;
 .tile:after{content:"";position:absolute;inset:6% 6% 9%;border-radius:16%;background:var(--pic) center/cover}
 .tile.sel{outline:3px solid white;transform:scale(1.09);z-index:2}.tip{animation:pulse .55s infinite alternate}@keyframes pulse{to{transform:scale(.82);box-shadow:0 0 0 6px #fff18d}}
 @media(max-width:790px),(max-aspect-ratio:1/1){main{display:flex;flex-direction:column;width:min(96vw,620px,calc(100svh - 195px));min-width:min(95vw,330px);gap:15px;padding:12px 0}aside{width:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px}small{display:none}h1{margin:0;font-size:clamp(24px,7vw,36px)}.stats{padding:5px 0;font-size:12px}b{font-size:21px}nav{margin:0;grid-column:1/-1}button{padding:7px 20px;font-size:14px}p{grid-column:1/-1;font-size:13px}#board{width:100%;border-width:4px}}
+
+.tile:after{display:grid;place-items:center;font:bold clamp(19px,4vmin,36px) system-ui;color:#143545;background-image:var(--pic),linear-gradient(#fff5,#fff2)}
+.tile:before{content:var(--symbol);position:absolute;inset:0;display:grid;place-items:center;font:bold clamp(19px,4vmin,36px) system-ui}
+.tile[data-photo="0"]{--pic:var(--photo0,none);--symbol:"★"}
+.tile[data-photo="1"]{--pic:var(--photo1,none);--symbol:"●"}
+.tile[data-photo="2"]{--pic:var(--photo2,none);--symbol:"▲"}
+.tile[data-photo="3"]{--pic:var(--photo3,none);--symbol:"♥"}
+.tile[data-photo="4"]{--pic:var(--photo4,none);--symbol:"◆"}
 </style>
 <svg class="sea" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#fffdf1" d="M0 55Q210 -20 470 60T970 55T1440 50V400H0Z"/><path fill="#66d5d8" d="M0 67Q210 -8 470 72T970 67T1440 62V400H0Z"/><path fill="#37b8c7" d="M0 180Q180 250 490 170T980 190T1440 150V400H0Z"/><path fill="#1897af" d="M0 280Q230 210 560 300T1100 300T1440 280V400H0Z"/></svg>
 <main><aside><small>PHOTO MATCH</small><h1>照片<span>消消乐</span></h1>
@@ -25,4 +33,134 @@ nav{display:flex;justify-content:center;gap:10px;margin:24px 0}p{font-size:14px;
 <nav><button id="hint">提示</button><button id="restart">重新开始</button></nav>
 <p id="msg" role="status">滑动或点选相邻照片，横竖连成三张即可消除</p></aside>
 <div id="board" aria-label="照片棋盘"></div></main>
-<script src="./match.js"></script></html>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), board=$("board"), msg=$("msg"), help=msg.textContent;
+const colors=["#ffc446","#56caff","#82e581","#ff796c","#cf96ff"];
+const cells=Array.from({length:64},(_,i)=>{
+  const el=document.createElement("div");
+  el.className="tile"; el.dataset.i=i; board.append(el);return el;
+});
+let grid=[], selected=-1, busy=true, points=0, record=0, start=null;
+try{record=Number(localStorage.getItem("photoMatch.best"))||0}catch{}
+$("best").textContent=record;
+function draw(){
+  grid.forEach((v,i)=>{
+    const el=cells[i];
+    el.className="tile";
+    el.style.setProperty("--c",colors[v]);
+    el.dataset.photo=v;
+  });
+}
+function matches(){
+  const set=new Set();
+  for(let i=0;i<64;i++)for(const d of [1,8]){
+    if(d===1?i%8>5:i>=48)continue;
+    if(grid[i]===grid[i+d]&&grid[i]===grid[i+2*d]){
+      set.add(i);set.add(i+d);set.add(i+2*d);
+    }
+  }
+  return [...set];
+}
+function swap(a,b){[grid[a],grid[b]]=[grid[b],grid[a]]}
+function move(){
+  for(let i=0;i<64;i++)for(const d of [1,8]){
+    if(d===1?i%8===7:i>=56)continue;
+    swap(i,i+d);const ok=matches().length;swap(i,i+d);
+    if(ok)return [i,i+d];
+  }
+}
+function fresh(){
+  do{
+    grid=[];
+    for(let i=0;i<64;i++){
+      let v;
+      do{v=Math.floor(Math.random()*5)}while(
+        (i%8>1&&grid[i-1]===v&&grid[i-2]===v)||
+        (i>=16&&grid[i-8]===v&&grid[i-16]===v));
+      grid.push(v);
+    }
+  }while(!move());
+  selected=-1;draw();
+}
+function reset(){
+  points=0;$("score").textContent=0;msg.textContent=help;fresh();
+}
+function lock(v){busy=v;$("restart").disabled=$("hint").disabled=v}
+function animate(i,frames,ms){
+  return cells[i].animate(frames,{duration:ms,easing:"ease-in-out"}).finished;
+}
+async function slide(a,b){
+  await Promise.all([a,b].map((i,j)=>{
+    const el=cells[i],other=cells[j?a:b];
+    return animate(i,[{}, {transform:"translate("+(other.offsetLeft-el.offsetLeft)+"px,"+(other.offsetTop-el.offsetTop)+"px)"}],145);
+  }));
+  swap(a,b);draw();
+}
+async function play(a,b){
+  lock(true);selected=-1;draw();
+  try{
+    await slide(a,b);
+    let hit=matches(),chain=0;
+    if(!hit.length){await slide(a,b);msg.textContent="没连成三张，换一组试试";return}
+    while(hit.length){
+      chain++;points+=hit.length;
+      $("score").textContent=points;
+      msg.textContent=(chain>1?chain+" 连消！":"消除成功！")+"  +"+hit.length+" 分";
+      if(points>record){
+        $("best").textContent=record=points;
+        try{localStorage.setItem("photoMatch.best",record)}catch{}
+      }
+      await Promise.all(hit.map(i=>animate(i,[{},{transform:"scale(1.1)"},{transform:"scale(0)",opacity:0}],210)));
+      hit.forEach(i=>grid[i]=-1);
+      const drops=[];
+      for(let x=0;x<8;x++){
+        let n=0;
+        for(let i=56+x;i>=0;i-=8){
+          if(grid[i]===-1)n++;
+          else if(n){grid[i+n*8]=grid[i];drops.push([i+n*8,n])}
+        }
+        for(let y=0;y<n;y++){grid[x+y*8]=Math.floor(Math.random()*5);drops.push([x+y*8,n])}
+      }
+      draw();
+      const step=cells[8].offsetTop-cells[0].offsetTop;
+      await Promise.all(drops.map(([i,n])=>animate(i,[{transform:"translateY("+(-n*step)+"px)"},{transform:"none"}],190+n*36)));
+      hit=matches();
+    }
+    if(!move()){fresh();msg.textContent="没有可交换的组合，已自动重排，得分保留"}
+  }finally{lock(false)}
+}
+board.onpointerdown=e=>{
+  if(busy||!e.isPrimary||e.button!==0||!e.target.dataset.i)return;
+  board.setPointerCapture(e.pointerId);draw();
+  start=[+e.target.dataset.i,e.clientX,e.clientY];
+};
+board.onpointercancel=()=>start=null;
+board.onpointerup=e=>{
+  if(!start||busy||!e.isPrimary)return;
+  const [i,x,y]=start;start=null;
+  const dx=e.clientX-x,dy=e.clientY-y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>cells[0].clientWidth*.27){
+    const j=i+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):8*Math.sign(dy));
+    if(j>=0&&j<64&&Math.abs(j%8-i%8)<=1)play(i,j);
+    else selected=-1;
+  }else if(selected>=0&&Math.abs(selected%8-i%8)+Math.abs((selected>>3)-(i>>3))===1)play(selected,i);
+  else{selected=selected===i?-1:i;if(selected>=0)cells[selected].classList.add("sel")}
+};
+$("hint").onclick=()=>{selected=-1;draw();move().forEach(i=>cells[i].classList.add("tip"));msg.textContent="交换闪动的两张照片"};
+$("restart").onclick=reset;
+lock(true);
+reset();
+lock(false);
+// Keep every tile playable even if a CDN request fails.
+function loadPhoto(key, index, attempt=0){
+  const img=new Image();
+  const url="./res/photos/"+key+".jpg"+(attempt?"?retry="+attempt:"");
+  img.onload=()=>board.style.setProperty("--photo"+index,'url("'+url+'")');
+  img.onerror=()=>{
+    if(attempt<3)setTimeout(()=>loadPhoto(key,index,attempt+1),1000*2**attempt);
+  };
+  img.src=url;
+}
+[..."obgrp"].forEach((key,index)=>loadPhoto(key,index));
+</script></html>

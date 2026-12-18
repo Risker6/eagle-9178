@@ -13,7 +13,7 @@ function draw(){
     const el=cells[i];
     el.className="tile";
     el.style.setProperty("--c",colors[v]);
-    el.style.setProperty("--pic","url(./res/photos/"+"obgrp"[v]+".jpg)");
+    el.dataset.photo=v;
   });
 }
 function matches(){
@@ -114,5 +114,16 @@ board.onpointerup=e=>{
 $("hint").onclick=()=>{selected=-1;draw();move().forEach(i=>cells[i].classList.add("tip"));msg.textContent="交换闪动的两张照片"};
 $("restart").onclick=reset;
 lock(true);
-Promise.all([..."obgrp"].map(k=>{const img=new Image();img.src="./res/photos/"+k+".jpg";return img.decode()}))
-.then(()=>{reset();lock(false)}).catch(()=>msg.textContent="照片加载失败，请检查 res/photos 文件夹后刷新");
+reset();
+lock(false);
+// Keep every tile playable even if a CDN request fails.
+function loadPhoto(key, index, attempt=0){
+  const img=new Image();
+  const url="./res/photos/"+key+".jpg"+(attempt?"?retry="+attempt:"");
+  img.onload=()=>board.style.setProperty("--photo"+index,'url("'+url+'")');
+  img.onerror=()=>{
+    if(attempt<3)setTimeout(()=>loadPhoto(key,index,attempt+1),1000*2**attempt);
+  };
+  img.src=url;
+}
+[..."obgrp"].forEach((key,index)=>loadPhoto(key,index));
